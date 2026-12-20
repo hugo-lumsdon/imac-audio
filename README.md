@@ -6,7 +6,7 @@ The built-in speakers use four channels for two tweeters and two woofers. This p
 
 ## Install
 
-[Download the Debian package](https://github.com/hugo-lumsdon/imac-audio/raw/main/packages/imac-audio_0.6.0_amd64.deb), then run these commands in the download folder. Restarting audio briefly interrupts playback.
+[Download the Debian package](https://github.com/hugo-lumsdon/imac-audio/releases/download/v0.6.0/imac-audio_0.6.0_amd64.deb), then run these commands in the download folder. Restarting audio briefly interrupts playback.
 
 ```sh
 sudo apt install ./imac-audio_0.6.0_amd64.deb
@@ -20,6 +20,6 @@ To remove it, run `sudo apt purge imac-audio` and reboot.
 
 ## Build
 
-Install `build-essential` and `ladspa-sdk`, then run `./build-deb`. Contributions welcome via pull request.
+Install `build-essential` and `ladspa-sdk`, then run `./build-deb`. The package is written to the parent directory. Contributions welcome via pull request.
 
 Thanks to [zerofox3d](https://github.com/zerofox3d/imac16-2-linux/tree/main/audio) for documenting the speaker wiring.
