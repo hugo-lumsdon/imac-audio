@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared -Wl,-z,relro,-z,now -o "$1" imac-dsp.c -lm

@@ -1,0 +1,40 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+root=$(mktemp -d)
+trap 'rm -rf -- "$root"' EXIT
+test "$(dpkg --print-architecture)" = amd64
+mkdir -p "$root/usr/lib/imac-audio"
+./build-plugin "$root/usr/lib/imac-audio/imac-dsp.so"
+install -Dm644 85-imac-stereo.conf "$root/etc/pipewire/pipewire.conf.d/85-imac-stereo.conf"
+install -Dm644 85-imac-volume.conf "$root/etc/wireplumber/wireplumber.conf.d/85-imac-volume.conf"
+install -Dm755 activate.py "$root/usr/libexec/imac-audio-session"
+install -Dm755 speaker-test.py "$root/usr/bin/imac-speaker-test"
+install -Dm644 imac-audio.service "$root/usr/lib/systemd/user/imac-audio.service"
+mkdir -p "$root/usr/lib/systemd/user/wireplumber.service.wants"
+ln -s ../imac-audio.service "$root/usr/lib/systemd/user/wireplumber.service.wants/imac-audio.service"
+install -Dm644 README.md "$root/usr/share/doc/imac-audio/README.md"
+mkdir "$root/DEBIAN"
+(cd "$root"; find etc -type f -printf '/%p\n' | sort > DEBIAN/conffiles)
+cat > "$root/DEBIAN/control" <<'CONTROL'
+Package: imac-audio
+Version: 0.6.0
+Architecture: amd64
+Maintainer: iMac Audio contributors <imac-audio@localhost>
+Depends: libc6 (>= 2.36), pipewire (>= 1.4), pipewire-bin, pipewire-pulse, libpipewire-0.3-modules, wireplumber (>= 0.5), python3
+Description: Stereo crossover for iMac16,2 built-in speakers
+ Adds a PipeWire stereo filter and software volume control for the CS4208.
+ Restores the four-channel path when the stereo output is selected.
+CONTROL
+cat > "$root/DEBIAN/preinst" <<'PRE'
+#!/bin/sh
+set -eu
+if [ "$1" = install ] || [ "$1" = upgrade ]; then
+  [ "$(cat /sys/class/dmi/id/product_name)" = iMac16,2 ] || {
+    echo "This package requires iMac16,2." >&2
+    exit 1
+  }
+fi
+PRE
+chmod 755 "$root" "$root/DEBIAN/preinst"
+dpkg-deb --root-owner-group --build "$root" "${1:-../imac-audio_0.6.0_amd64.deb}"
