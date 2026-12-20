@@ -17,6 +17,12 @@ wpctl status
 
 Use **iMac Speakers (Stereo)** at low volume. The raw Surround 4.0 output bypasses the crossover. If the filter is missing, check the card profile is Analog Surround 4.0 with Analog Stereo Input. Saved preferences can override automatic selection.
 
+## Mixer levels
+
+The crossover uses an internal playback stream so Cinnamon does not list it as an unnamed application. Use the stereo master for everyday listening.
+
+The underlying Surround 4.0 speaker route has a separate saved level. On the test iMac it started at 40% and sounded quiet even with the stereo master at 100%. We tried 75% on that machine. This is a listening result, not a calibrated limit. Keep the master low when adjusting the speaker route. The configuration leaves saved levels and headphone volume alone.
+
 ## Remove
 
 ```sh
