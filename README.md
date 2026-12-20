@@ -4,37 +4,17 @@ Experimental configuration for the Late 2015 iMac16,2 with CS4208 subsystem 106b
 
 ## Install system-wide on Debian 13
 
-Remove the old imac-audio package first if installed (`sudo apt purge imac-audio`). From this directory, run
+Remove the old package first if installed (`sudo apt purge imac-audio`). Pause playback and lower the master volume. From the extracted directory run as your desktop user
 
-```sh
-sudo install -D -m 644 native/91-imac162.rules /etc/udev/rules.d/91-imac162.rules
-sudo install -D -m 644 native/85-imac-dsp.conf /etc/wireplumber/wireplumber.conf.d/85-imac-dsp.conf
-sudo udevadm control --reload
-sudo udevadm trigger --settle --action=change --subsystem-match=sound --sysname-match='card[0-9]*'
-systemctl --user restart wireplumber
-wpctl status
+```bash
+bash install.sh
 ```
 
-Use **iMac Speakers (Stereo)** at low volume. The raw Surround 4.0 output bypasses the crossover. If the filter is missing, check the card profile is Analog Surround 4.0 with Analog Stereo Input. Saved preferences can override automatic selection.
+The one-off Bash installer requests sudo to install two system-wide configuration files. It checks the speaker route and all four links, then sets the underlying speaker level to **75%** for the current account. It installs no scripts or services. Use `bash install.sh --check` for a read-only check.
 
-## Mixer levels
+Use **iMac Speakers (Stereo)** for everyday volume control. The raw Surround 4.0 output bypasses the crossover. If a saved profile prevents activation, choose Analog Surround 4.0 with Analog Stereo Input, select iMac Speakers (Stereo) and rerun the installer.
 
-The crossover uses an internal playback stream so Cinnamon does not list it as an unnamed application. Use the stereo master for everyday listening.
-
-### Set the speaker level during installation
-
-Pause playback and lower the stereo master first. The following step sets the underlying Surround 4.0 speaker route to 75% for the current account, replacing its previous level. WirePlumber saves subsequent changes. Other accounts keep their own levels.
-
-```sh
-speaker=$(wpctl status -n | awk '$3 == "alsa_output.imac162.analog-surround-40" {print int($2)}')
-if [ -n "$speaker" ] && wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -Fq 'node.name = "imac.stereo"'; then
-  wpctl set-volume "$speaker" 75%
-else
-  echo "Select iMac Speakers (Stereo) and check the Surround 4.0 profile first."
-fi
-```
-
-On the test iMac the original 40% setting sounded quiet even with the stereo master at 100%. The 75% setting is a listening result, not a calibrated limit.
+WirePlumber saves levels per account. Other accounts get the crossover automatically on the matching profile and retain their own levels. Running the installer again resets the current account’s underlying speaker level to 75%. This level was tested by ear on one iMac and is not a calibrated limit.
 
 ## Remove
 
