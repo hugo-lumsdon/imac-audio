@@ -21,7 +21,20 @@ Use **iMac Speakers (Stereo)** at low volume. The raw Surround 4.0 output bypass
 
 The crossover uses an internal playback stream so Cinnamon does not list it as an unnamed application. Use the stereo master for everyday listening.
 
-The underlying Surround 4.0 speaker route has a separate saved level. On the test iMac it started at 40% and sounded quiet even with the stereo master at 100%. We tried 75% on that machine. This is a listening result, not a calibrated limit. Keep the master low when adjusting the speaker route. The configuration leaves saved levels and headphone volume alone.
+### Set the speaker level during installation
+
+Pause playback and lower the stereo master first. The following step sets the underlying Surround 4.0 speaker route to 75% for the current account, replacing its previous level. WirePlumber saves subsequent changes. Other accounts keep their own levels.
+
+```sh
+speaker=$(wpctl status -n | awk '$3 == "alsa_output.imac162.analog-surround-40" {print int($2)}')
+if [ -n "$speaker" ] && wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -Fq 'node.name = "imac.stereo"'; then
+  wpctl set-volume "$speaker" 75%
+else
+  echo "Select iMac Speakers (Stereo) and check the Surround 4.0 profile first."
+fi
+```
+
+On the test iMac the original 40% setting sounded quiet even with the stereo master at 100%. The 75% setting is a listening result, not a calibrated limit.
 
 ## Remove
 
