@@ -37,3 +37,17 @@ Switching the default output with `wpctl` from iMac Speakers to S/PDIF, raw Surr
 The 3.5 kHz crossover, bass roll-off and individual hard clamps are experimental. Peaks may distort. Speaker protection has not been calibrated. Cold boot, other accounts, headphone switching and volume restoration remain unverified. The raw output remains visible because hiding it caused an abort in an isolated lifecycle test.
 
 [PipeWire discussion](https://gitlab.freedesktop.org/pipewire/pipewire/-/work_items/4946)
+
+## Experimental internal crossover
+
+[WirePlumber feedback](https://gitlab.freedesktop.org/pipewire/wireplumber/-/work_items/1083#note_3871270) confirmed the profile split and internal stream class. A saved desktop profile takes precedence over the preferred profile. WirePlumber 0.5.8 can miss profile selection on jack removal.
+
+For WirePlumber 0.5.13, `bash experiments/internal-graph.sh` prints an alternative fragment using `node.filter-graph.rules`. It applies the same crossover inside the four-channel sink. The hardware node keeps its name and four ports. There is no separate stereo sink or independent gain stage. Never load both fragments together. The regular installer and its checks still target the separate stereo sink.
+
+To reproduce the isolated test on Debian 13, run from the repository root with Python 3 and a trusted [WirePlumber 0.5.13 source checkout](https://gitlab.freedesktop.org/pipewire/wireplumber/-/tree/0.5.13).
+
+```sh
+bash experiments/check-internal.sh /absolute/path/to/wireplumber/src/scripts/node/filter-graph.lua
+```
+
+This loads the stock 0.5.13 hook in a private 0.5.8 policy session and checks four channels of a null sink with 250 Hz and 5.5 kHz stereo tones. It does not exercise a full 0.5.13 installation, physical volume, multichannel content or headphones. Keep this experiment off real speakers pending gain and routing checks. The installed 0.5.8 configuration leaves hide-parent disabled because enabling it reproduced a PipeWire 1.4.2 assertion during permission changes.
