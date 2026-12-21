@@ -1,0 +1,5 @@
+# Restrict ACP naming to the built-in Cirrus codec on this board.
+ACTION=="change", SUBSYSTEM=="sound", KERNEL=="card[0-9]*", \
+  ATTR{[dmi/id]product_name}=="iMac16,2", \
+  ATTR{hwC%nD0/vendor_id}=="0x10134208", ATTR{hwC%nD0/subsystem_id}=="0x106b8100", \
+  ENV{ACP_NAME}="imac162"

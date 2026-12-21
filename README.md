@@ -1,25 +1,35 @@
-# iMac Audio
+# Stereo speakers for iMac16,2
 
-Stereo sound and working master volume for the **2015 iMac16,2** with the Cirrus CS4208. Tested on Debian 13 (amd64) with PipeWire 1.4 and WirePlumber 0.5.
+For the Late 2015 iMac16,2 with Cirrus CS4208 subsystem `106b8100`. PipeWire splits left and right into separate woofer and tweeter feeds. Cinnamon shows one stereo speaker output with balance and no active front/rear fade. S/PDIF stays available.
 
-The built-in speakers use four channels for two tweeters and two woofers. This plug-in splits stereo at 3.5 kHz, limits peaks and restores the four-channel route when you switch back to **iMac Speakers (Stereo)**.
+## Install on Debian 13
 
-## Install
+If you installed the [older package](https://github.com/hugo-lumsdon/imac-audio/releases/tag/v0.6.0), remove it first with `sudo apt purge imac-audio`. Pause playback, lower the volume and run from the project directory as your desktop user.
 
-[Download the Debian package](https://github.com/hugo-lumsdon/imac-audio/releases/download/v0.6.0/imac-audio_0.6.0_amd64.deb), then run these commands in the download folder. Restarting audio briefly interrupts playback.
-
-```sh
-sudo apt install ./imac-audio_0.6.0_amd64.deb
-systemctl --user daemon-reload
-systemctl --user restart pipewire pipewire-pulse wireplumber
+```bash
+bash install.sh
 ```
 
-Select **iMac Speakers (Stereo)** and start at low volume. The original Speakers output bypasses the plug-in. Automatic headphone switching is unsupported.
+The installer uses sudo to install three configuration files system-wide and restarts WirePlumber for the current user. Other users pick up the configuration at login. No per-user installer or background script is needed.
 
-To remove it, run `sudo apt purge imac-audio` and reboot.
+Use **iMac Speakers (Stereo)** for volume. The installer selects it and sets the hidden four-channel output to 75% for the current user. Other accounts can have different levels, defaults and saved profiles. Start at low volume. The crossover and limits were tuned by ear on one machine.
 
-## Build
+Headphones share the analog device. To switch back from the headphone profile, select **iMac Speakers and Digital Output with Stereo Input**.
 
-Install `build-essential` and `ladspa-sdk`, then run `./build-deb`. The package is written to the parent directory. Contributions welcome via pull request.
+Run `bash install.sh --check` to check the installed files, profile and four speaker connections without making changes.
 
-Thanks to [zerofox3d](https://github.com/zerofox3d/imac16-2-linux/tree/main/audio) for documenting the speaker wiring.
+## Remove
+
+```sh
+sudo rm /etc/udev/rules.d/91-imac162.rules /etc/wireplumber/wireplumber.conf.d/85-imac-dsp.conf
+sudo rm /usr/share/alsa-card-profile/mixer/profile-sets/imac162.conf
+sudo udevadm control --reload
+sudo udevadm trigger --settle --action=change --subsystem-match=sound --sysname-match='card[0-9]*'
+systemctl --user restart wireplumber
+```
+
+## Testing
+
+Tested on Debian 13 with PipeWire 1.4.2 and WirePlumber 0.5.8. Low and high tones played on both sides. After a reboot, the stereo default, four speaker links and both volume levels were restored. A second account has not been tested.
+
+[WirePlumber discussion](https://gitlab.freedesktop.org/pipewire/wireplumber/-/work_items/1083)
