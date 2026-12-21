@@ -1,3 +1,17 @@
+# WirePlumber 0.5.13 stereo experiment
+
+For the [reboot-tested Debian configuration](https://github.com/hugo-lumsdon/imac-audio/tree/main), use main. The installer on this branch does not install the experiment.
+
+The internal crossover alone left Cinnamon showing four channels with Fade. A two-channel PipeWire loopback in front of the hidden four-channel sink gives Cinnamon one stereo output with balance and no Fade. WirePlumber applies the crossover inside the hardware sink.
+
+Run the isolated test with a WirePlumber 0.5.13 installation prefix containing bin, lib and share, PipeWire 1.4.2, pipewire-pulse and Cinnamon’s Cvc Python bindings.
+
+```sh
+bash experiments/check-stereo.sh /absolute/path/to/wireplumber-0.5.13
+```
+
+The test uses a private server and a simulated four-channel sink. It checks the default output, Cinnamon channel map and recorded left/right woofer and tweeter signals. The loopback is unconditional in this test. Do not install it system-wide. Hardware detection, unplugging and physical playback still need testing with this variant.
+
 # iMac16,2 stereo speakers for Linux
 
 Experimental configuration for the Late 2015 iMac16,2 with CS4208 subsystem 106b8100. Uses WirePlumber and PipeWire built-ins. No custom binary or session service.
