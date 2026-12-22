@@ -1,35 +1,37 @@
-# Stereo speakers for iMac16,2
+# Stereo speakers for the 2015 iMac
 
-For the Late 2015 iMac16,2 with Cirrus CS4208 subsystem `106b8100`. PipeWire splits left and right into separate woofer and tweeter feeds. Cinnamon shows one stereo speaker output with balance and no active front/rear fade. S/PDIF stays available.
+For **iMac16,2** with Cirrus CS4208 subsystem `106b8100` on Debian 13. Applications see one stereo speaker output with balance and no rear fade. S/PDIF remains available.
 
-## Install on Debian 13
+WirePlumber sets up a PipeWire filter chain. PipeWire’s built-in filters split left and right at 3.5 kHz into four speaker feeds. No custom audio plug-in, kernel module or login script is required.
 
-If you installed the [older package](https://github.com/hugo-lumsdon/imac-audio/releases/tag/v0.6.0), remove it first with `sudo apt purge imac-audio`. Pause playback, lower the volume and run from the project directory as your desktop user.
+## Install
+
+Download the source archive from [Releases](https://github.com/hugo-lumsdon/imac-audio/releases/latest) and extract it. If you installed the legacy v0.6 package, remove it first with `sudo apt purge imac-audio`. Undo any experimental loopback setup before installing.
+
+Pause playback, turn the volume down and run these commands from the extracted folder as your desktop user.
 
 ```bash
 bash install.sh
+bash install.sh --check
 ```
 
-The installer uses sudo to install three configuration files system-wide and restarts WirePlumber for the current user. Other users pick up the configuration at login. No per-user installer or background script is needed.
+The installer requests sudo for three system-wide configuration files and reloads audio when needed. It selects **iMac Speakers (Stereo)** and verifies 75% internal gain in your session. A new stereo output starts at 55%. Other users get the configuration at login and keep their own levels and device preferences.
 
-Use **iMac Speakers (Stereo)** for volume. The installer selects it and sets the hidden four-channel output to 75% for the current user. Other accounts can have different levels, defaults and saved profiles. Start at low volume. The crossover and limits were tuned by ear on one machine.
+The read-only check verifies the files, active profile, filter chain and four links. The speaker icon can vary by desktop. After using the headphone profile, select **iMac Speakers and Digital Output with Stereo Input** to return.
 
-Headphones share the analog device. To switch back from the headphone profile, select **iMac Speakers and Digital Output with Stereo Input**.
+## Test coverage
 
-Run `bash install.sh --check` to check the installed files, profile and four speaker connections without making changes.
+Tested on one iMac with PipeWire 1.4.2 and WirePlumber 0.5.8. Low and high tones played on both sides. The stereo default, links and levels survived reboot. Second-account defaults and headphone switching still need testing. The speaker limits were tuned by ear. Start quietly.
+
+Developers can run `bash tests/check.sh` with Debian’s PipeWire tools, WirePlumber, Python 3 and Cinnamon Cvc bindings. It uses an isolated server and records a simulated four-channel sink.
 
 ## Remove
 
-```sh
+Remove only the files installed by this project, then reboot.
+
+```bash
 sudo rm /etc/udev/rules.d/91-imac162.rules /etc/wireplumber/wireplumber.conf.d/85-imac-dsp.conf
 sudo rm /usr/share/alsa-card-profile/mixer/profile-sets/imac162.conf
-sudo udevadm control --reload
-sudo udevadm trigger --settle --action=change --subsystem-match=sound --sysname-match='card[0-9]*'
-systemctl --user restart wireplumber
 ```
 
-## Testing
-
-Tested on Debian 13 with PipeWire 1.4.2 and WirePlumber 0.5.8. Low and high tones played on both sides. After a reboot, the stereo default, four speaker links and both volume levels were restored. A second account has not been tested.
-
-[WirePlumber discussion](https://gitlab.freedesktop.org/pipewire/wireplumber/-/work_items/1083)
+[PipeWire discussion](https://gitlab.freedesktop.org/pipewire/pipewire/-/work_items/4946) · [WirePlumber discussion](https://gitlab.freedesktop.org/pipewire/wireplumber/-/work_items/1083)
