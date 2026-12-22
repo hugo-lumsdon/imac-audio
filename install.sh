@@ -5,6 +5,12 @@ cd -- "$(dirname -- "$0")/native"
 die() { echo "$*" >&2; exit 1; }
 [[ $EUID != 0 ]] || die "Run as your desktop user. The installer requests sudo when needed."
 [[ $# == 0 || ( $# == 1 && $1 == --check ) ]] || die "Usage: bash install.sh [--check]"
+source ../audio.sh
+cfg=${XDG_CONFIG_HOME:-$HOME/.config}
+for override in "$cfg/systemd/user/wireplumber.service.d/95-imac-live513.conf" \
+                "$cfg/pipewire/pipewire.conf.d/95-imac-live513.conf"; do
+    [[ ! -e $override ]] || die "Experimental override found at $override. Undo the 0.5.13 trial first."
+done
 [[ $(cat /sys/class/dmi/id/product_name) == iMac16,2 ]] || die "Expected iMac16,2"
 card=
 for hw in /sys/class/sound/card*/hwC*D0; do
@@ -20,6 +26,12 @@ conf=/etc/wireplumber/wireplumber.conf.d/85-imac-dsp.conf
 acp=/usr/share/alsa-card-profile/mixer/profile-sets/imac162.conf
 udevadm verify "${rule##*/}"
 wpctl status >/dev/null
+old_stereo=$(lookup imac.stereo)
+old_master=0.55
+if [[ $old_stereo ]]; then
+    filter_pair "$old_stereo" || die "imac.stereo is not a unique filter chain. Stop the alternative setup first."
+    old_master=$(wpctl get-volume "$old_stereo" | awk '{print $2}')
+fi
 # Upgrade only known versions. Leave local edits alone.
 internal=aebc3a7754ce2a2dd2f12fedc304e0820e4e63e13cc8c8122eb72ea47bdf4910
 rc1=33fa365d66d875455fe2bef42856056198c7dcd9850ecb793c4df7a57d394c9f
@@ -35,9 +47,6 @@ for f in "$rule" "$conf" "$acp"; do
     fi
     changed=yes
 done
-lookup() {
-    wpctl status -n | awk -v name="$1" '{for(i=2;i<=NF;i++) if($i==name && $(i-1)~/^[0-9]+[.]$/) print int($(i-1))}'
-}
 raw=alsa_output.imac162.analog-surround-40
 mic=alsa_input.imac162.analog-stereo
 digital=alsa_output.imac162.iec958-stereo
@@ -57,6 +66,17 @@ rollback() {
         fi
     done
     reload_audio
+    if [[ $old_stereo && $old_gain ]]; then
+        for attempt in {1..20}; do
+            restored=$(lookup imac.stereo)
+            if filter_pair "$restored" && speaker_links "$raw"; then break; fi
+            sleep .5
+        done
+        if ! filter_pair "$restored" || ! speaker_links "$raw" ||
+           ! set_levels "$restored" "$(lookup "$raw")" "$old_master" "$old_gain"; then
+            echo "Check restored volumes before playback." >&2
+        fi
+    fi
     rm -rf -- "$backup"
     exit 1
 }
@@ -65,6 +85,9 @@ if [[ $changed == yes ]]; then
     old_mic=$(lookup "$mic")
     old_level=
     if [[ $old_mic ]]; then old_level=$(wpctl get-volume "$old_mic"); fi
+    old_raw=$(lookup "$raw")
+    old_gain=
+    if [[ $old_raw ]]; then old_gain=$(wpctl get-volume "$old_raw" | awk '{print $2}'); fi
     sudo -v
     backup=$(mktemp -d)
     for f in "$rule" "$conf" "$acp"; do
@@ -87,11 +110,8 @@ ready() {
     wpctl inspect "$speaker" | grep -F 'media.class = "Audio/Sink/Internal"' >/dev/null || return 1
     wpctl inspect "$stereo" | grep -F 'media.class = "Audio/Sink"' >/dev/null || return 1
     wpctl inspect "$(lookup imac.four)" | grep -F 'Stream/Output/Audio/Internal' >/dev/null || return 1
-    local links ch
-    links=$(pw-link -l) || return 1
-    for ch in FL FR RL RR; do
-        grep -A1 "^imac.four:output_$ch$" <<<"$links" | grep -F "$raw:playback_$ch" >/dev/null || return 1
-    done
+    filter_pair "$stereo" || return 1
+    speaker_links "$raw" || return 1
 }
 for attempt in {1..24}; do
     if ready; then break; fi
@@ -104,12 +124,19 @@ if [[ ${1:-} != --check ]]; then
         wpctl set-mute "$(lookup "$mic")" 1
         [[ $(wpctl get-volume "$(lookup "$mic")") == *MUTED* ]] || die "Microphone mute could not be restored"
     fi
-    wpctl set-volume "$speaker" 75%
+    set_levels "$stereo" "$speaker" "$old_master" 0.75 || die "Could not verify both volumes. Check levels before playback."
     wpctl set-default "$stereo"
+    for attempt in {1..20}; do
+        if wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -F 'node.name = "imac.stereo"' >/dev/null; then break; fi
+        sleep .1
+    done
+    wpctl inspect @DEFAULT_AUDIO_SINK@ | grep -F 'node.name = "imac.stereo"' >/dev/null || die "Stereo default did not take effect."
     if [[ $changed == yes ]]; then
         trap - EXIT
         rm -rf -- "$backup"
     fi
 fi
+echo "Stereo master"
+wpctl get-volume "$stereo"
 echo "Underlying speakers"
 wpctl get-volume "$speaker"
